@@ -1,0 +1,103 @@
+================================================================================
+    SAP S/4HANA CLOUD INSPIRED ERP - SYSTEM ARCHITECTURE DIAGRAM
+    Finance + Mobility Domain | Clean Core | ABAP-Style Service Layer
+================================================================================
+
+                              ┌──────────────────────────────────┐
+                              │   CLIENTS (Browser / Mobile)     │
+                              │   React 18 + TypeScript + Vite   │
+                              └────────────────┬─────────────────┘
+                                               │ HTTPS / JWT
+                                               ▼
+        ┌──────────────────────────────────────────────────────────────────┐
+        │                       API GATEWAY (FastAPI)                       │
+        │   /odata/* REST endpoints | Auth Middleware | Rate Limiting       │
+        │   ┌────────────┬────────────┬──────────────┬──────────────────┐  │
+        │   │  /invoices │ /payments  │ /customers   │ /subscriptions   │  │
+        │   │  /cost-    │ /gl-       │ /analytics   │ /copilot         │  │
+        │   │  centers   |  accounts  │              │                  │  │
+        │   └────────────┴────────────┴──────────────┴──────────────────┘  │
+        └────────────────────────────┬─────────────────────────────────────┘
+                                     │ Delegates to Service Layer
+                                     ▼
+        ┌──────────────────────────────────────────────────────────────────┐
+        │   SERVICE LAYER (ABAP-Style Business Logic - Z* Classes Sim.)    │
+        │   ┌──────────────┐ ┌──────────────┐ ┌──────────────────────┐   │
+        │   │ ZCL_INVOICE_ │ │ ZCL_PAYMENT_ │ │ ZCL_SUBSCRIPTION_    │   │
+        │   │ SVC          │ │ SVC          │ │ SVC                  │   │
+        │   └──────────────┘ └──────────────┘ └──────────────────────┘   │
+        │   ┌──────────────┐ ┌──────────────┐ ┌──────────────────────┐   │
+        │   │ ZCL_CUSTOMER_│ │ ZCL_COSTCTR_ │ │ ZCL_GENLEDGER_SVC    │   │
+        │   │ SVC          │ │ SVC          │ │                      │   │
+        │   └──────────────┘ └──────────────┘ └──────────────────────┘   │
+        │   Business Rules • Validation • Orchestration • Transactions    │
+        └────┬─────────────────────────────────────────────┬──────────────┘
+             │                                             │
+             │ Publishes Domain Events                    │ Reads/Writes
+             ▼                                             ▼
+        ┌──────────────────────┐                ┌──────────────────────────┐
+        │   EVENT BUS          │                │  DATA LAYER              │
+        │   (In-Memory + Kafka │                │  ┌────────────────────┐  │
+        │    style producer)   │                │  │   PostgreSQL 16    │  │
+        │   • invoice_created  │                │  │  (OLTP - Source of │  │
+        │   • payment_received │                │  │     Truth)         │  │
+        │   • subscription_*   │                │  └────────────────────┘  │
+        │   • cost_center_*    │                │  ┌────────────────────┐  │
+        └────┬─────────────────┘                │  │   DuckDB           │  │
+             │                                  │  │  (OLAP - Analytics│  │
+             │ Subscribers                      │  │     Warehouse)     │  │
+             ▼                                  │  └────────────────────┘  │
+        ┌──────────────────────────────────────┐ └──────────────────────────┘
+        │   DOWNSTREAM CONSUMERS                │
+        │   ┌──────────────┐ ┌──────────────┐  │
+        │   │ GL Posting   │ │ KPI Refresh  │  │
+        │   │ Engine       │ │ Aggregator   │  │
+        │   └──────────────┘ └──────────────┘  │
+        │   ┌──────────────┐ ┌──────────────┐  │
+        │   │ Audit Log    │ │ Notification │  │
+        │   │ Writer       │ │ Dispatcher   │  │
+        │   └──────────────┘ └──────────────┘  │
+        └──────────────────────────────────────┘
+
+        ┌──────────────────────────────────────────────────────────────────┐
+        │   AI / ML LAYER                                                   │
+        │   ┌────────────────┐  ┌────────────────┐  ┌──────────────────┐  │
+        │   │ Intent         │→ │ NL→SQL         │→ │ SQL Guardrails   │  │
+        │   │ Classifier     │  │ Generator      │  │ (Read-only,      │  │
+        │   │ (rule+embed)   │  │ (template LLM) │  │  schema-scoped)  │  │
+        │   └────────────────┘  └────────────────┘  └──────────────────┘  │
+        │   ┌──────────────────────────────────────────────────────────┐   │
+        │   │ Insight Engine: Prophet (forecast) + Isolation Forest    │   │
+        │   │ (anomaly) → Natural Language Business Explanation       │   │
+        │   └──────────────────────────────────────────────────────────┘   │
+        └──────────────────────────────────────────────────────────────────┘
+
+        ┌──────────────────────────────────────────────────────────────────┐
+        │   INTEGRATION LAYER (SAP BTP Side-by-Side Simulation)           │
+        │   Adapters: Webhook Out • File Drop In • Event Mesh • RFC Mock  │
+        └──────────────────────────────────────────────────────────────────┘
+
+================================================================================
+REQUEST FLOW EXAMPLE: "Create an invoice for customer C-100"
+================================================================================
+[Client] → POST /odata/invoices → [API Layer] → [InvoiceService.create]
+   → [Repository.persist] → [PostgreSQL: invoices + invoice_items]
+   → [EventBus.publish(invoice_created)]
+       ├→ [GLPostingListener] → [GeneralLedgerService.post_entries]
+       ├→ [AnalyticsListener]  → [DuckDB.refresh_kpis]
+       └→ [AuditListener]      → [audit_logs.insert]
+   ← 201 Created + invoice payload + event id
+
+================================================================================
+SECURITY MODEL
+================================================================================
+JWT (HS256) | Roles: ADMIN, ANALYST, VIEWER
+Passwords: bcrypt | Audit: append-only log table
+
+================================================================================
+DEPLOYMENT (Docker Compose)
+================================================================================
+[nginx] ←→ [frontend (vite static)]  ←→  [backend (FastAPI/Uvicorn)]
+                                                  ├→ [postgres:16-alpine]
+                                                  └→ [duckdb file volume]
+================================================================================

@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { margin: 0; }
+
+@layer components {
+  .card {
+    @apply bg-white border border-gray-200 rounded-lg shadow-sm;
+  }
+  .stat-card {
+    @apply bg-white border border-gray-200 rounded-lg p-4 shadow-sm;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 px-3 py-1.5 rounded text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-sap-blue text-white border-sap-blue hover:bg-blue-700;
+  }
+  .btn-secondary {
+    @apply btn bg-white text-gray-700 border-gray-300 hover:bg-gray-50;
+  }
+  .btn-danger {
+    @apply btn bg-sap-red text-white border-sap-red hover:bg-red-700;
+  }
+  .btn-success {
+    @apply btn bg-sap-green text-white border-sap-green hover:bg-green-700;
+  }
+  .input {
+    @apply w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-sap-blue focus:border-transparent;
+  }
+  .label {
+    @apply block text-xs font-semibold text-gray-600 mb-1 uppercase tracking-wide;
+  }
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
+  }
+  .badge-green { @apply badge bg-green-100 text-green-800; }
+  .badge-red { @apply badge bg-red-100 text-red-800; }
+  .badge-yellow { @apply badge bg-yellow-100 text-yellow-800; }
+  .badge-blue { @apply badge bg-blue-100 text-blue-800; }
+  .badge-gray { @apply badge bg-gray-100 text-gray-800; }
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .table {
+    @apply min-w-full text-sm;
+  }
+  .table th {
+    @apply px-3 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wide bg-gray-50 border-b;
+  }
+  .table td {
+    @apply px-3 py-2 border-b border-gray-100;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded text-sm font-medium text-gray-300 hover:bg-sap-dark hover:text-white transition;
+  }
+  .nav-link.active {
+    @apply bg-sap-blue text-white;
+  }
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f5f5f5; }
+::-webkit-scrollbar-thumb { background: #c0c0c0; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a0a0a0; }
