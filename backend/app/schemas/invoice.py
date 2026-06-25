@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 
 class InvoiceItemCreate(BaseModel):
@@ -23,8 +23,7 @@ class InvoiceItemOut(InvoiceItemCreate):
     net_amount: Decimal
     tax_amount: Decimal
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class InvoiceCreate(BaseModel):
@@ -79,5 +78,4 @@ class InvoiceOut(BaseModel):
     created_at: datetime
     items: List[InvoiceItemOut] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

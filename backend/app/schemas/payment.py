@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class PaymentAllocationCreate(BaseModel):
@@ -31,8 +31,7 @@ class PaymentAllocationOut(BaseModel):
     allocation_date: date
     clearing_document: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PaymentOut(BaseModel):
@@ -50,5 +49,4 @@ class PaymentOut(BaseModel):
     created_at: datetime
     allocations: List[PaymentAllocationOut] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

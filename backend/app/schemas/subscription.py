@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 
 class SubscriptionBase(BaseModel):
@@ -55,8 +55,7 @@ class BillingCycleOut(BaseModel):
     invoice_id: Optional[int]
     status: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SubscriptionOut(SubscriptionBase):
@@ -67,5 +66,4 @@ class SubscriptionOut(SubscriptionBase):
     updated_at: datetime
     billing_cycles: list[BillingCycleOut] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
